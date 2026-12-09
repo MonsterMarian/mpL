@@ -1,5 +1,5 @@
 # AgentMEMORY — mpL (P/_ayer)
-Aktualizováno: 2026-12-09 11:03
+Aktualizováno: 2026-12-09 11:16
 
 ## Cíl repa
 Android appka (Capacitor): přehrávač hudby, čtečka PDF, video a stahování. Data jen v telefonu.
@@ -25,6 +25,6 @@ Android appka (Capacitor): přehrávač hudby, čtečka PDF, video a stahování
 - Rozhodnutí a omezení appky jsou v `NOTES.md`. Starý obsah NOTES byl kopie z MicroWins, platná verze je v repu MicroWins.
 
 ## Log (posledních ~30)
-- 2026-12-09 11:03 — „oprav všude, kde jde napsat obří string, s před/po screenshoty“ → 8 scénářů v mobilním Chromu, 2 místa opravená globálním zalomením; 86 testů, tsc OK.
+- 2026-12-09 11:03 — „oprav všude, kde jde napsat obří string, s před/po screenshoty“ → 8 scénářů v mobilním Chromu, 2 místa opravená globálním zalomením; 86 testů, tsc OK, balík OTA 2026.12.09.10.15.
 - 2026-11-04 14:01 — „otestuj mpL, pryč progress bar, nadpis Rozečtené“ → police, hledání, TXT, lišta; 86 testů, klikač 1 500 kroků bez pádu, balík OTA.
 - 2026-11-04 12:29 — „updejtni MD soubory“ → README a NOTES přepsané, ANDROID opravený, PUSHWIN.md pryč; 86 testů prošlo, žádný balík (jen dokumentace).
