@@ -237,7 +237,8 @@ export function VideoLibrary({
     });
 
     setVideos((previous) => [...added, ...previous]);
-    void play(added[0].id);
+    // Seznam se aktualizuje až po vykreslení - play by v něm nový film ještě nenašel.
+    void play(added[0].id, added[0]);
   };
 
   /**
@@ -251,9 +252,9 @@ export function VideoLibrary({
    * Nic z toho se nesmí stát potichu: dokud se nezdar jen polykal, vypadalo
    * klepnutí na film tak, že appka nedělá vůbec nic.
    */
-  const play = async (id: string) => {
+  const play = async (id: string, known?: VideoItem) => {
     onBeforePlay();
-    const video = videos.find((item) => item.id === id);
+    const video = known ?? videos.find((item) => item.id === id);
     if (!video) return;
 
     let reason: string | null = null;
