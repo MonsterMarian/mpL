@@ -135,6 +135,9 @@
     overscroll-behavior: none;
     /* Modrý záblesk pod prstem prozradí web na první dotek. */
     -webkit-tap-highlight-color: transparent;
+    /* Název souboru bez mezer se ve víceřádkovém ořezu (line-clamp) jinak
+       nezalomí - uteče k okraji a utne se uprostřed písmene, bez „…“. */
+    overflow-wrap: anywhere;
     touch-action: manipulation;
   }
 
