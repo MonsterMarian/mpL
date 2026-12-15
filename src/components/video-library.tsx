@@ -39,6 +39,8 @@ export interface VideoItem {
 
 type Permission = "unknown" | "granted" | "denied" | "unavailable";
 
+const LAST_VIDEO_KEY = "microwins:last_video";
+
 function formatTime(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return "--:--";
   const hours = Math.floor(value / 3600);
@@ -147,6 +149,8 @@ export function VideoLibrary({
    * hydrataci. `null` znamená „ještě nevíme".
    */
   const [nativePlayer, setNativePlayer] = React.useState<boolean | null>(null);
+  /** Naposledy spuštěný film - drží se nahoře, ať se k rozkoukanému dá vrátit jedním klepnutím. */
+  const [lastId, setLastId] = React.useState<string | null>(null);
   const videoRef = React.useRef<HTMLVideoElement | null>(null);
   const objectUrls = React.useRef<string[]>([]);
 
@@ -200,6 +204,7 @@ export function VideoLibrary({
 
   React.useEffect(() => {
     setNativePlayer(nativeStreamAvailable());
+    setLastId(localStorage.getItem(LAST_VIDEO_KEY));
   }, []);
 
   // Vybrané soubory žijí na adresách, které je potřeba po sobě uklidit.
@@ -256,6 +261,8 @@ export function VideoLibrary({
     onBeforePlay();
     const video = known ?? videos.find((item) => item.id === id);
     if (!video) return;
+    setLastId(id);
+    localStorage.setItem(LAST_VIDEO_KEY, id);
 
     let reason: string | null = null;
 
@@ -386,6 +393,7 @@ export function VideoLibrary({
     (v) => !query || v.title.toLowerCase().includes(query.trim().toLowerCase()),
   );
   const chosen = selected ? videos.filter((video) => selected.has(video.id)) : [];
+  const featured = !query && !selected ? (videos.find((video) => video.id === lastId) ?? null) : null;
 
   return (
     <section className="animate-in-up flex flex-col gap-5">
@@ -579,6 +587,13 @@ export function VideoLibrary({
 
       {videos.length > 0 ? (
         <>
+          {featured ? (
+            <ContinueWatching
+              video={featured}
+              onPlay={() => void play(featured.id)}
+              onHold={() => setSelected(new Set([featured.id]))}
+            />
+          ) : null}
           <Input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -586,7 +601,7 @@ export function VideoLibrary({
             className="h-9 text-sm"
           />
           <VideoGallery
-            videos={shown}
+            videos={featured ? shown.filter((video) => video.id !== featured.id) : shown}
             selected={selected}
             onPlay={(id) => (selected ? toggleSelected(id) : void play(id))}
             onHold={(id) => {
@@ -656,6 +671,33 @@ function holdFor(onHold: (id: string) => void, id: string) {
     event.preventDefault();
     onHold(id);
   };
+}
+
+/**
+ * Pokračovat ve sledování - naposledy spuštěný film nahoře. Kde se skončilo,
+ * si pamatuje nativní přehrávač, takže klepnutí rovnou navazuje.
+ */
+function ContinueWatching({ video, onPlay, onHold }: { video: VideoItem; onPlay: () => void; onHold: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onPlay}
+      onContextMenu={holdFor(onHold, video.id)}
+      className="group relative flex w-full items-center gap-4 overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3 pr-4 text-left transition-colors hover:border-white/[0.14] active:scale-[0.99]"
+    >
+      <span className="relative block aspect-video w-32 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-white/[0.06] shadow-[0_8px_24px_rgb(0_0_0/0.45)]">
+        <VideoThumbnail video={video} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-brand">Pokračovat ve sledování</span>
+        <span className="mt-1 line-clamp-2 text-[15px] font-semibold leading-snug tracking-[-0.01em]">{video.title}</span>
+        <span className="mt-1 block text-[11px] tabular-nums text-white/60">{formatTime(video.durationSeconds)}</span>
+      </span>
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand text-black shadow-[0_6px_18px_rgb(245_163_58/0.35)] transition-transform group-hover:scale-105">
+        <Play className="size-5 fill-current" />
+      </span>
+    </button>
+  );
 }
 
 /**
