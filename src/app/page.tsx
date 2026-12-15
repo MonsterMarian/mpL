@@ -136,6 +136,7 @@ import { BRAND_MARK } from "@/lib/brand";
 import { hideSplash, onAppResume, registerBackButton, syncStatusBar, tapFeedback } from "@/lib/native";
 
 type View = "library" | "reader" | "video" | "downloads";
+const VIEW_KEY = "microwins:view";
 
 /** Volby časovače v minutách; 0 = dohrát rozjetou skladbu a skončit. */
 const SLEEP_OPTIONS = [15, 30, 45, 60, 0];
@@ -723,7 +724,14 @@ export default function HomePage() {
       }
     }
 
-    setAddons(loadAddons());
+    const loadedAddons = loadAddons();
+    setAddons(loadedAddons);
+    // Sekce přežije znovunačtení WebView (nasazení aktualizace při odchodu do
+    // přehrávače filmů), studený start ale začíná v Knihovně.
+    const savedView = sessionStorage.getItem(VIEW_KEY);
+    if (savedView === "reader" || savedView === "video" || savedView === "downloads") {
+      if (loadedAddons[savedView]) setActiveView(savedView);
+    }
     setSectionIcons(loadSectionIcons());
     applyUnifiedLook(loadUnifiedLook());
     void loadDeviceDocuments();
@@ -742,6 +750,10 @@ export default function HomePage() {
   React.useEffect(() => {
     if (storageReady) localStorage.setItem("microwins:liked_tracks", JSON.stringify([...liked]));
   }, [liked, storageReady]);
+
+  React.useEffect(() => {
+    if (storageReady) sessionStorage.setItem(VIEW_KEY, activeView);
+  }, [activeView, storageReady]);
 
   /**
    * Statistika poslechů. V appce ji drží služba, localStorage je jen záloha

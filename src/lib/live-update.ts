@@ -322,12 +322,13 @@ export type UpdateCheck =
   | { kind: "failed"; message: string };
 
 const CHECK_EVERY_MS = 5 * 60_000;
+const APPLY_AFTER_HIDDEN_MS = 60_000;
 
 /**
  * Plně automatické aktualizace, bez tlačítek v Nastavení.
  *  - start: nasadí balík stažený minule, jinak zkontroluje a stáhne nový
  *  - návrat do appky: znovu kontrola (appka v paměti žije dny, studený start je vzácný)
- *  - odchod z appky: stažený balík se nasadí, takže po návratu už běží nová
+ *  - minuta mimo appku: stažený balík se nasadí, takže po návratu už běží nová
  *    verze a nic se nepřekreslí uživateli pod rukama
  * Nasazení překreslí WebView a utnulo by hudbu hrající na pozadí - dokud
  * `isPlaying` vrací true (nebo hraje nějaký <audio>/<video>), počká se na
@@ -342,9 +343,18 @@ export function startAutoUpdate(isPlaying: () => boolean = () => false): () => v
   };
   const mediaPlaying = () =>
     isPlaying() || Array.from(document.querySelectorAll("audio,video")).some((m) => !(m as HTMLMediaElement).paused);
+  // Skryté je WebView i pod vlastním přehrávačem filmů, výběrem souboru nebo
+  // systémovým nastavením - odtud se uživatel vrací za chvíli a překreslení by
+  // mu vzalo rozdělanou věc. Nasazuje se až po delším odchodu.
+  let applyTimer: ReturnType<typeof setTimeout> | undefined;
   const onVisibility = () => {
+    clearTimeout(applyTimer);
     if (document.visibilityState === "hidden") {
-      if (pendingBundleVersion() && !mediaPlaying()) void applyPendingUpdate();
+      applyTimer = setTimeout(() => {
+        if (document.visibilityState === "hidden" && pendingBundleVersion() && !mediaPlaying()) {
+          void applyPendingUpdate();
+        }
+      }, APPLY_AFTER_HIDDEN_MS);
     } else if (Date.now() - lastCheck > CHECK_EVERY_MS) {
       check();
     }
@@ -356,7 +366,10 @@ export function startAutoUpdate(isPlaying: () => boolean = () => false): () => v
     check();
   });
   document.addEventListener("visibilitychange", onVisibility);
-  return () => document.removeEventListener("visibilitychange", onVisibility);
+  return () => {
+    clearTimeout(applyTimer);
+    document.removeEventListener("visibilitychange", onVisibility);
+  };
 }
 
 /** Stáhne novější balík, pokud je. Nasadí ho `startAutoUpdate` při odchodu z appky. */
